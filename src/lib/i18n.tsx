@@ -566,6 +566,14 @@ export interface Translations {
   preview3dUploadPhoto: string;
   preview3dFallbackTitle: string;
   preview3dFallbackBody: string;
+  preview3dPhysics: string;
+  preview3dSpawnBall: string;
+  preview3dClearPhysics: string;
+  preview3dPhysicsHint: string;
+  preview3dGravity: string;
+  preview3dGravityDown: string;
+  preview3dGravityUp: string;
+  preview3dGravityZero: string;
 }
 
 const CS: Translations = {
@@ -1166,6 +1174,14 @@ const CS: Translations = {
   preview3dUploadPhoto: "Nahrát fotku",
   preview3dFallbackTitle: "3D WebGL náhled není k dispozici",
   preview3dFallbackBody: "Prohlížeč dočasně pozastavil WebGL kontext. Zobrazen je statický náhled.",
+  preview3dPhysics: "Fyzika a odrazy",
+  preview3dSpawnBall: "Vystřelit kouli",
+  preview3dClearPhysics: "Smazat koule",
+  preview3dPhysicsHint: "Kliknutím do scény vystřelíte odrážející se fyzikální kouli",
+  preview3dGravity: "Gravitace",
+  preview3dGravityDown: "Dolů (-9.8)",
+  preview3dGravityUp: "Nahoru (+9.8)",
+  preview3dGravityZero: "Beztíže (0G)",
 };
 
 const EN: Translations = {
@@ -1764,6 +1780,14 @@ const EN: Translations = {
   preview3dUploadPhoto: "Upload photo",
   preview3dFallbackTitle: "3D WebGL preview unavailable",
   preview3dFallbackBody: "Your browser paused or disabled WebGL. Showing a static preview.",
+  preview3dPhysics: "Physics & Bounce",
+  preview3dSpawnBall: "Spawn Ball",
+  preview3dClearPhysics: "Clear Balls",
+  preview3dPhysicsHint: "Click the 3D stage to shoot bouncing physics spheres",
+  preview3dGravity: "Gravity",
+  preview3dGravityDown: "Down (-9.8)",
+  preview3dGravityUp: "Up (+9.8)",
+  preview3dGravityZero: "Zero-G",
 };
 
 interface I18nContextValue {

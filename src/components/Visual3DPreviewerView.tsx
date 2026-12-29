@@ -4,6 +4,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { RectAreaLightUniformsLib } from "three/addons/lights/RectAreaLightUniformsLib.js";
 import {
+  Activity,
   Camera,
   ChevronDown,
   ChevronLeft,
@@ -50,6 +51,8 @@ import type { MediaItem } from "../types/media";
 // Module-scope scratch helpers (zero per-frame GC allocations)
 const _scratchTargetPos = new THREE.Vector3();
 const _scratchTargetLook = new THREE.Vector3();
+const _scratchRaycaster = new THREE.Raycaster();
+const _scratchMouse = new THREE.Vector2();
 
 interface Visual3DPreviewerViewProps {
   items: MediaItem[];
@@ -61,7 +64,15 @@ interface Visual3DPreviewerViewProps {
   onOpenTriage: (id: string) => void;
 }
 
-type DockTabId = "shape" | "finish" | "motion" | "media";
+type DockTabId = "shape" | "finish" | "motion" | "physics" | "media";
+
+interface PhysicsBall {
+  mesh: THREE.Mesh;
+  position: THREE.Vector3;
+  velocity: THREE.Vector3;
+  radius: number;
+  restitution: number;
+}
 
 interface SceneRuntime {
   renderer: THREE.WebGLRenderer;
@@ -72,6 +83,8 @@ interface SceneRuntime {
   materials: ShapeMaterialBundle;
   sculpture: BuiltSculpture;
   sculptureRoot: THREE.Group;
+  physicsRoot: THREE.Group;
+  physicsBalls: PhysicsBall[];
   keyLight: THREE.DirectionalLight;
   hemiLight: THREE.HemisphereLight;
   rimLight: THREE.DirectionalLight;
@@ -87,6 +100,8 @@ interface SceneRuntime {
   requestRender: () => void;
   startCameraPreset: (presetId: CameraPreset3DId, shapeId: Shape3DId) => void;
   captureSnapshot: (filename: string) => void;
+  spawnPhysicsBall: (initialPos?: THREE.Vector3, initialVel?: THREE.Vector3) => void;
+  clearPhysicsBalls: () => void;
 }
 
 function detectSoftwareWebGL(): boolean {
@@ -140,6 +155,8 @@ export function Visual3DPreviewerView({
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
   const [motionSpeed, setMotionSpeed] = useState<number>(1.0);
   const [organicMorph, setOrganicMorph] = useState<boolean>(true);
+  const [physicsEnabled, setPhysicsEnabled] = useState<boolean>(false);
+  const [gravityY, setGravityY] = useState<number>(-9.81);
   const [activeTab, setActiveTab] = useState<DockTabId>("shape");
   const [hudCollapsed, setHudCollapsed] = useState<boolean>(false);
   const [webglLost, setWebglLost] = useState<boolean>(false);
@@ -153,6 +170,8 @@ export function Visual3DPreviewerView({
     isPlaying: true,
     motionSpeed: 1.0,
     organicMorph: true,
+    physicsEnabled: false,
+    gravityY: -9.81,
     elapsedMotion: 0,
     cameraTransitionActive: false,
     cameraTargetFov: 38,
@@ -179,6 +198,31 @@ export function Visual3DPreviewerView({
   useEffect(() => {
     animStateRef.current.organicMorph = organicMorph;
   }, [organicMorph]);
+
+  useEffect(() => {
+    animStateRef.current.gravityY = gravityY;
+    runtimeRef.current?.requestRender();
+  }, [gravityY]);
+
+  useEffect(() => {
+    animStateRef.current.physicsEnabled = physicsEnabled;
+    const rt = runtimeRef.current;
+    if (rt) {
+      if (physicsEnabled && rt.physicsBalls.length === 0) {
+        // Spawn 4 bouncy physics spheres
+        for (let i = 0; i < 4; i++) {
+          const angle = (i / 4) * Math.PI * 2;
+          rt.spawnPhysicsBall(
+            new THREE.Vector3(Math.cos(angle) * 1.6, 2.2 + i * 0.35, Math.sin(angle) * 1.6),
+            new THREE.Vector3((Math.random() - 0.5) * 3, 2 + Math.random() * 2, (Math.random() - 0.5) * 3)
+          );
+        }
+      } else if (!physicsEnabled) {
+        rt.clearPhysicsBalls();
+      }
+      rt.requestRender();
+    }
+  }, [physicsEnabled]);
 
   const handleStepMedia = useCallback(
     (delta: number) => {
@@ -259,8 +303,11 @@ export function Visual3DPreviewerView({
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.target.set(...initialCamera.target);
-    controls.enableDamping = !isSoftwareGl;
-    controls.dampingFactor = 0.065;
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.rotateSpeed = 0.9;
+    controls.zoomSpeed = 1.1;
+    controls.panSpeed = 0.8;
     controls.enablePan = false;
     controls.minDistance = 2.0;
     controls.maxDistance = 9.5;
@@ -386,12 +433,55 @@ export function Visual3DPreviewerView({
     const sculptureRoot = new THREE.Group();
     scene.add(sculptureRoot);
 
+    const physicsRoot = new THREE.Group();
+    scene.add(physicsRoot);
+    const physicsBalls: PhysicsBall[] = [];
+
     const initialSculpture = buildSculptureById("obsidian-loop", materials);
     sculptureRoot.add(initialSculpture.group);
 
     if (!isSoftwareGl) {
       renderer.compile(scene, camera);
     }
+
+    // Physics ball spawner helper
+    const ballGeo = new THREE.SphereGeometry(0.14, 24, 24);
+    const ballMaterials = [
+      new THREE.MeshPhysicalMaterial({ color: 0xf2b705, metalness: 0.85, roughness: 0.15, clearcoat: 1.0, envMapIntensity: 2.0 }),
+      new THREE.MeshPhysicalMaterial({ color: 0x22c55e, metalness: 0.75, roughness: 0.22, clearcoat: 0.9, envMapIntensity: 1.8 }),
+      new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, metalness: 0.80, roughness: 0.18, clearcoat: 1.0, envMapIntensity: 2.2 }),
+      new THREE.MeshPhysicalMaterial({ color: 0xf43f5e, metalness: 0.82, roughness: 0.20, clearcoat: 0.9, envMapIntensity: 1.9 }),
+    ];
+
+    const spawnPhysicsBall = (initialPos?: THREE.Vector3, initialVel?: THREE.Vector3) => {
+      const mat = ballMaterials[physicsBalls.length % ballMaterials.length];
+      const mesh = new THREE.Mesh(ballGeo, mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+
+      const pos = initialPos ? initialPos.clone() : new THREE.Vector3((Math.random() - 0.5) * 1.5, 2.8, (Math.random() - 0.5) * 1.5);
+      const vel = initialVel
+        ? initialVel.clone()
+        : new THREE.Vector3((Math.random() - 0.5) * 3, 1 + Math.random() * 2, (Math.random() - 0.5) * 3);
+
+      mesh.position.copy(pos);
+      physicsRoot.add(mesh);
+
+      physicsBalls.push({
+        mesh,
+        position: pos,
+        velocity: vel,
+        radius: 0.14,
+        restitution: 0.76,
+      });
+    };
+
+    const clearPhysicsBalls = () => {
+      for (const b of physicsBalls) {
+        physicsRoot.remove(b.mesh);
+      }
+      physicsBalls.length = 0;
+    };
 
     // Frame loop with software-WebGL fenceSync pacing (afterDraw)
     let disposed = false;
@@ -472,9 +562,104 @@ export function Visual3DPreviewerView({
         }
       }
 
+      // Physics Bouncing & Collision Simulation
+      let stillAnimating = activeMotion;
+      if (state.physicsEnabled && runtime.physicsBalls.length > 0) {
+        stillAnimating = true;
+        const gravity = state.gravityY;
+        const floorY = 0.05;
+        const ceilingY = 3.4;
+        const balls = runtime.physicsBalls;
+
+        for (let i = 0; i < balls.length; i++) {
+          const b = balls[i];
+          // Apply gravity
+          b.velocity.y += gravity * dt;
+          // Air resistance / damping
+          b.velocity.multiplyScalar(0.992);
+          // Update position
+          b.position.addScaledVector(b.velocity, dt);
+
+          // Floor collision
+          if (b.position.y - b.radius < floorY) {
+            b.position.y = floorY + b.radius;
+            b.velocity.y = -b.velocity.y * b.restitution;
+            b.velocity.x *= 0.96; // surface friction
+            b.velocity.z *= 0.96;
+            if (Math.abs(b.velocity.y) < 0.35) b.velocity.y = 0;
+          }
+
+          // Ceiling collision
+          if (b.position.y + b.radius > ceilingY) {
+            b.position.y = ceilingY - b.radius;
+            b.velocity.y = -b.velocity.y * b.restitution;
+            b.velocity.x *= 0.96;
+            b.velocity.z *= 0.96;
+            if (Math.abs(b.velocity.y) < 0.35) b.velocity.y = 0;
+          }
+
+          // Outer boundary cylinder collision (radius 3.4)
+          const distXZ = Math.hypot(b.position.x, b.position.z);
+          const maxRadius = 3.3;
+          if (distXZ > maxRadius - b.radius) {
+            const nx = -b.position.x / (distXZ || 1);
+            const nz = -b.position.z / (distXZ || 1);
+            b.position.x = nx * (maxRadius - b.radius);
+            b.position.z = nz * (maxRadius - b.radius);
+            const dot = b.velocity.x * nx + b.velocity.z * nz;
+            if (dot < 0) {
+              b.velocity.x -= 2 * dot * nx * 0.85;
+              b.velocity.z -= 2 * dot * nz * 0.85;
+            }
+          }
+
+          // Sculpture central obstacle collision (bounding cylinder at origin, radius ~1.1, height 0 to 2.8)
+          if (b.position.y > 0 && b.position.y < 2.8 && distXZ < 1.15 + b.radius) {
+            const nx = b.position.x / (distXZ || 1);
+            const nz = b.position.z / (distXZ || 1);
+            b.position.x = nx * (1.15 + b.radius);
+            b.position.z = nz * (1.15 + b.radius);
+            const dot = b.velocity.x * nx + b.velocity.z * nz;
+            if (dot < 0) {
+              b.velocity.x -= 2 * dot * nx * b.restitution;
+              b.velocity.z -= 2 * dot * nz * b.restitution;
+              b.velocity.y += 0.4; // upward bump off sculpture
+            }
+          }
+
+          // Sphere-sphere collision between bouncing balls
+          for (let j = i + 1; j < balls.length; j++) {
+            const o = balls[j];
+            const dx = o.position.x - b.position.x;
+            const dy = o.position.y - b.position.y;
+            const dz = o.position.z - b.position.z;
+            const dist = Math.hypot(dx, dy, dz);
+            const minDist = b.radius + o.radius;
+            if (dist < minDist && dist > 0.0001) {
+              const nx = dx / dist;
+              const ny = dy / dist;
+              const nz = dz / dist;
+              const overlap = 0.5 * (minDist - dist);
+              b.position.addScaledVector(new THREE.Vector3(-nx, -ny, -nz), overlap);
+              o.position.addScaledVector(new THREE.Vector3(nx, ny, nz), overlap);
+
+              const kx = b.velocity.x - o.velocity.x;
+              const ky = b.velocity.y - o.velocity.y;
+              const kz = b.velocity.z - o.velocity.z;
+              const p = 2 * (nx * kx + ny * ky + nz * kz) / 2;
+              b.velocity.addScaledVector(new THREE.Vector3(-nx, -ny, -nz), p * 0.85);
+              o.velocity.addScaledVector(new THREE.Vector3(nx, ny, nz), p * 0.85);
+            }
+          }
+
+          b.mesh.position.copy(b.position);
+          b.mesh.rotation.x += b.velocity.z * dt * 0.5;
+          b.mesh.rotation.z -= b.velocity.x * dt * 0.5;
+        }
+      }
+
       // Smoothly damp Exploded View layer separation
       const explodeDiff = Math.abs(state.currentExplode - state.targetExplode);
-      let stillAnimating = activeMotion;
       if (explodeDiff > 0.0005) {
         state.currentExplode = dampValue(state.currentExplode, state.targetExplode, 7.5, dt);
         stillAnimating = true;
@@ -556,6 +741,43 @@ export function Visual3DPreviewerView({
     };
     controls.addEventListener("change", handleControlsChange);
 
+    // Track pointer movement to separate smooth orbit dragging from physics ball shooting clicks
+    let pointerDownX = 0;
+    let pointerDownY = 0;
+    let isDraggingCanvas = false;
+
+    const handlePointerDown = (e: PointerEvent) => {
+      pointerDownX = e.clientX;
+      pointerDownY = e.clientY;
+      isDraggingCanvas = false;
+    };
+
+    const handlePointerMove = (e: PointerEvent) => {
+      const dist = Math.hypot(e.clientX - pointerDownX, e.clientY - pointerDownY);
+      if (dist > 5) {
+        isDraggingCanvas = true;
+      }
+    };
+
+    const handleCanvasClick = (e: MouseEvent) => {
+      if (!animStateRef.current.physicsEnabled || isDraggingCanvas) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      const y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      _scratchMouse.set(x, y);
+      _scratchRaycaster.setFromCamera(_scratchMouse, camera);
+
+      const spawnPos = camera.position.clone();
+      const shootDir = _scratchRaycaster.ray.direction.clone().normalize();
+      const initialVel = shootDir.multiplyScalar(7.5);
+      spawnPhysicsBall(spawnPos, initialVel);
+      requestRender();
+    };
+
+    renderer.domElement.addEventListener("pointerdown", handlePointerDown);
+    renderer.domElement.addEventListener("pointermove", handlePointerMove);
+    renderer.domElement.addEventListener("click", handleCanvasClick);
+
     const startCameraPreset = (presetId: CameraPreset3DId, targetShapeId: Shape3DId) => {
       const preset = getCameraPresetForShape(targetShapeId, presetId);
       _scratchTargetPos.set(...preset.position);
@@ -589,6 +811,8 @@ export function Visual3DPreviewerView({
       materials,
       sculpture: initialSculpture,
       sculptureRoot,
+      physicsRoot,
+      physicsBalls,
       keyLight,
       hemiLight,
       rimLight,
@@ -604,6 +828,8 @@ export function Visual3DPreviewerView({
       requestRender,
       startCameraPreset,
       captureSnapshot,
+      spawnPhysicsBall,
+      clearPhysicsBalls,
     };
 
     const resizeObserver = new ResizeObserver((entries) => {
@@ -630,9 +856,13 @@ export function Visual3DPreviewerView({
       controls.dispose();
       renderer.domElement.removeEventListener("webglcontextlost", handleContextLost);
       renderer.domElement.removeEventListener("webglcontextrestored", handleContextRestored);
+      renderer.domElement.removeEventListener("pointerdown", handlePointerDown);
+      renderer.domElement.removeEventListener("pointermove", handlePointerMove);
+      renderer.domElement.removeEventListener("click", handleCanvasClick);
 
       const rt = runtimeRef.current;
       if (rt) {
+        rt.clearPhysicsBalls();
         rt.sculpture.disposeGeometries();
         rt.currentMediaTex?.dispose();
         rt.currentNeighborATex?.dispose();
@@ -640,6 +870,8 @@ export function Visual3DPreviewerView({
         rt.materials.dispose();
         rt.textures.dispose();
       }
+      ballGeo.dispose();
+      ballMaterials.forEach((m) => m.dispose());
       floorGeo.dispose();
       floorMat.dispose();
       contactGeo.dispose();
@@ -908,6 +1140,7 @@ export function Visual3DPreviewerView({
       data-finish={finishId}
       data-lighting={lightingId}
       data-playing={String(isPlaying)}
+      data-physics={String(physicsEnabled)}
       data-explode={explodeAmount.toFixed(2)}
       data-hud-collapsed={String(hudCollapsed)}
       data-media-id={activeItem?.id ?? ""}
@@ -1039,6 +1272,7 @@ export function Visual3DPreviewerView({
                   { id: "shape", label: t.preview3dTabShape, icon: Layers },
                   { id: "finish", label: t.preview3dTabFinish, icon: Sparkles },
                   { id: "motion", label: t.preview3dTabMotion, icon: Sliders },
+                  { id: "physics", label: t.preview3dPhysics, icon: Activity },
                   { id: "media", label: t.preview3dTabMedia, icon: Camera },
                 ] as Array<{ id: DockTabId; label: string; icon: typeof Layers }>
               ).map((tab) => {
@@ -1246,6 +1480,85 @@ export function Visual3DPreviewerView({
                       </button>
                     );
                   })}
+                </div>
+              </div>
+            )}
+
+            {activeTab === "physics" && (
+              <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    aria-pressed={physicsEnabled}
+                    onClick={() => setPhysicsEnabled((v) => !v)}
+                    className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                      physicsEnabled
+                        ? "border-[#F2B705] bg-[#F2B705] text-[#111214] font-semibold"
+                        : "border-[#262930] bg-[#181A1F] text-[#C8CDD6] hover:text-[#F2F3F5]"
+                    }`}
+                  >
+                    {t.preview3dPhysics} ({physicsEnabled ? "ON" : "OFF"})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => runtimeRef.current?.spawnPhysicsBall()}
+                    className="rounded-lg border border-[#262930] bg-[#181A1F] px-3 py-1.5 text-xs font-medium text-[#C8CDD6] transition-colors hover:border-[#3A3F4B] hover:text-[#F2F3F5] cursor-pointer whitespace-nowrap"
+                  >
+                    {t.preview3dSpawnBall}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => runtimeRef.current?.clearPhysicsBalls()}
+                    className="rounded-lg border border-[#262930] bg-[#181A1F] px-3 py-1.5 text-xs font-medium text-[#C8CDD6] transition-colors hover:border-[#3A3F4B] hover:text-[#F2F3F5] cursor-pointer whitespace-nowrap"
+                  >
+                    {t.preview3dClearPhysics}
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs text-[#9499A3] whitespace-nowrap">{t.preview3dGravity}:</span>
+                  <div className="inline-flex items-center gap-1 rounded-lg border border-[#262930] bg-[#181A1F] p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setGravityY(-9.81)}
+                      className={`rounded px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                        Math.abs(gravityY - (-9.81)) < 0.1 ? "bg-[#252831] text-[#F2B705]" : "text-[#9499A3] hover:text-[#F2F3F5]"
+                      }`}
+                    >
+                      {t.preview3dGravityDown}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setGravityY(0)}
+                      className={`rounded px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                        Math.abs(gravityY) < 0.1 ? "bg-[#252831] text-[#F2B705]" : "text-[#9499A3] hover:text-[#F2F3F5]"
+                      }`}
+                    >
+                      {t.preview3dGravityZero}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setGravityY(9.81)}
+                      className={`rounded px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                        Math.abs(gravityY - 9.81) < 0.1 ? "bg-[#252831] text-[#F2B705]" : "text-[#9499A3] hover:text-[#F2F3F5]"
+                      }`}
+                    >
+                      {t.preview3dGravityUp}
+                    </button>
+                  </div>
+                  <input
+                    type="range"
+                    min={-20}
+                    max={20}
+                    step={0.5}
+                    value={gravityY}
+                    onChange={(e) => setGravityY(Number(e.target.value))}
+                    className="darkroom-range w-20 sm:w-24"
+                    title={t.preview3dGravity}
+                  />
+                  <span className="w-10 text-right font-mono text-[11px] text-[#C8CDD6] tabular-nums">
+                    {gravityY > 0 ? `+${gravityY.toFixed(1)}` : gravityY.toFixed(1)}
+                  </span>
                 </div>
               </div>
             )}
