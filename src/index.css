@@ -1,0 +1,196 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-canvas: #111214;
+  --color-surface: #181a1f;
+  --color-surface-hover: #1f2229;
+  --color-surface-active: #252831;
+  --color-hairline: #262930;
+  --color-ink: #f2f3f5;
+  --color-ink-muted: #9499a3;
+  --color-accent: #f2b705;
+  --color-accent-ink: #111214;
+  --color-pick: #22c55e;
+  --color-archive: #ef4444;
+
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    letter-spacing: 0.008em;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    outline-color: var(--color-accent);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle darkroom scrollbar */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #2f333c transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: #2f333c;
+  border-radius: 9999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: #414754;
+}
+
+/* Darkroom subtle range slider */
+input[type="range"].darkroom-range {
+  -webkit-appearance: none;
+  appearance: none;
+  background: #262930;
+  height: 4px;
+  border-radius: 9999px;
+}
+
+input[type="range"].darkroom-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #f2b705;
+  cursor: pointer;
+  border: 2px solid #111214;
+}
+
+input[type="range"].darkroom-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #f2b705;
+  cursor: pointer;
+  border: 2px solid #111214;
+}
+
+/* Optional translucent frosted-glass mode with live opacity & blur controls */
+:root {
+  --folio-glass-opacity: 0.72;
+  --folio-glass-blur: 16px;
+}
+
+.folio-glass {
+  background-color: #0d0e11 !important;
+  background-image:
+    radial-gradient(ellipse 68% 52% at 14% 12%, rgba(242, 183, 5, 0.14), transparent 62%),
+    radial-gradient(ellipse 60% 58% at 88% 18%, rgba(86, 128, 184, 0.16), transparent 62%),
+    radial-gradient(ellipse 72% 48% at 50% 94%, rgba(164, 112, 68, 0.12), transparent 65%);
+  background-attachment: fixed;
+}
+
+.folio-glass header,
+.folio-glass aside,
+.folio-glass nav[aria-label="Mobile workspace views"],
+.folio-glass [class*="bg-[#141518]"],
+.folio-glass [class*="bg-[#181A1F]"],
+.folio-glass [class*="bg-[#111214]"],
+.folio-glass [class*="bg-[#0C0D0F]"] {
+  background-color: rgba(18, 20, 26, var(--folio-glass-opacity)) !important;
+  -webkit-backdrop-filter: blur(var(--folio-glass-blur)) saturate(128%);
+  backdrop-filter: blur(var(--folio-glass-blur)) saturate(128%);
+}
+
+.folio-glass aside,
+.folio-glass header,
+.folio-glass [class*="border-[#262930]"] {
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.folio-glass [class*="bg-[#1F2229]"],
+.folio-glass [class*="bg-[#252831]"] {
+  background-color: rgba(42, 46, 56, calc(var(--folio-glass-opacity) * 0.92)) !important;
+}
+
+/* Keep media thumbnails, preview canvases, and videos strictly opaque & color-true */
+.folio-glass img,
+.folio-glass video,
+.folio-glass canvas {
+  opacity: 1 !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* Crisp darkroom motion tokens & entrance animations */
+:root {
+  --ease-darkroom: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes folio-tile-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes folio-section-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.folio-tile-enter {
+  animation: folio-tile-enter 250ms var(--ease-darkroom) both;
+}
+
+.folio-section-enter {
+  animation: folio-section-enter 220ms var(--ease-darkroom) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .folio-tile-enter,
+  .folio-section-enter {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
