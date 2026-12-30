@@ -30,6 +30,7 @@ import {
   suggestTagsBatch,
   suggestTagsForImage,
 } from "./lib/api";
+import { evaluateNaturalLanguageSmartQuery } from "./lib/smartQuery";
 import { readExifSummaryFromBlob } from "./lib/exif";
 import { useI18n } from "./lib/i18n";
 import type { UnlockedVaultFile } from "./lib/vault";
@@ -561,6 +562,8 @@ export default function App() {
           return item.status === "archive";
         case "album":
           return item.status !== "archive" && item.albumIds.includes(activeFilter.albumId);
+        case "smartQuery":
+          return item.status !== "archive" && evaluateNaturalLanguageSmartQuery(item, activeFilter.query);
       }
     });
 

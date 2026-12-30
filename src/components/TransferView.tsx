@@ -20,7 +20,7 @@ import {
   Upload,
 } from "lucide-react";
 import { useI18n } from "../lib/i18n";
-import { formatBytes } from "../lib/mediaProcessing";
+import { formatBytes, safeSrc } from "../lib/mediaProcessing";
 import {
   buildEncryptedVault,
   evaluatePasswordStrength,
@@ -529,7 +529,7 @@ export function TransferView({
                         <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#111214]">
                           {thumb ? (
                             <img
-                              src={thumb}
+                              src={safeSrc(thumb)}
                               alt={item.title}
                               referrerPolicy="no-referrer"
                               className="h-full w-full object-cover"

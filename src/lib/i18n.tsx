@@ -318,6 +318,22 @@ export interface Translations {
   studioPresetFilm: string;
   studioPresetBw: string;
   studioPresetCrisp: string;
+  studioPresetClarendon: string;
+  studioPresetGingham: string;
+  studioPresetMoon: string;
+  studioPresetLark: string;
+  studioPresetJuno: string;
+  studioPresetAden: string;
+  studioPresetValencia: string;
+  studioPresetTealOrange: string;
+  studioPresetTechnicolor: string;
+  studioPresetPolaroid: string;
+  studioPresetCyberpunk: string;
+  studioPresetNoir: string;
+  studioPresetKodachrome: string;
+  studioPresetSuper8: string;
+  studioClarity: string;
+  studioDepthTexture: string;
   studioResetAll: string;
   studioBeforeAfter: string;
   studioOriginalLabel: string;
@@ -571,9 +587,12 @@ export interface Translations {
   preview3dClearPhysics: string;
   preview3dPhysicsHint: string;
   preview3dGravity: string;
-  preview3dGravityDown: string;
-  preview3dGravityUp: string;
+  preview3dGravityMoon: string;
+  preview3dGravityEarth: string;
+  preview3dGravityJupiter: string;
   preview3dGravityZero: string;
+  preview3dGravityUp: string;
+  preview3dExplosionImpulse: string;
 }
 
 const CS: Translations = {
@@ -882,6 +901,22 @@ const CS: Translations = {
   studioPresetFilm: "Jemný film",
   studioPresetBw: "Černobílý",
   studioPresetCrisp: "Ostrý detail",
+  studioPresetClarendon: "Clarendon",
+  studioPresetGingham: "Gingham",
+  studioPresetMoon: "Moon B&W",
+  studioPresetLark: "Lark",
+  studioPresetJuno: "Juno",
+  studioPresetAden: "Aden",
+  studioPresetValencia: "Valencia",
+  studioPresetTealOrange: "Kinematografický Teal & Orange",
+  studioPresetTechnicolor: "Technicolor 50. léta",
+  studioPresetPolaroid: "Polaroid Retro",
+  studioPresetCyberpunk: "Cyberpunk Neon",
+  studioPresetNoir: "Noir Velvet",
+  studioPresetKodachrome: "Kodachrome Diapozitiv",
+  studioPresetSuper8: "Super 8mm Vintage",
+  studioClarity: "Struktura / Clarity",
+  studioDepthTexture: "Hloubka textury / Tilt-Shift",
   studioResetAll: "Obnovit vše",
   studioBeforeAfter: "Před / Po",
   studioOriginalLabel: "Originál",
@@ -1179,9 +1214,12 @@ const CS: Translations = {
   preview3dClearPhysics: "Smazat koule",
   preview3dPhysicsHint: "Kliknutím do scény vystřelíte odrážející se fyzikální kouli",
   preview3dGravity: "Gravitace",
-  preview3dGravityDown: "Dolů (-9.8)",
-  preview3dGravityUp: "Nahoru (+9.8)",
+  preview3dGravityMoon: "Měsíc (-1.6)",
+  preview3dGravityEarth: "Země (-9.8)",
+  preview3dGravityJupiter: "Jupiter (-24.8)",
   preview3dGravityZero: "Beztíže (0G)",
+  preview3dGravityUp: "Nahoru (+9.8)",
+  preview3dExplosionImpulse: "Výbušný impuls",
 };
 
 const EN: Translations = {
@@ -1490,6 +1528,22 @@ const EN: Translations = {
   studioPresetFilm: "Soft Film",
   studioPresetBw: "B&W Classic",
   studioPresetCrisp: "Crisp Detail",
+  studioPresetClarendon: "Clarendon",
+  studioPresetGingham: "Gingham",
+  studioPresetMoon: "Moon B&W",
+  studioPresetLark: "Lark",
+  studioPresetJuno: "Juno",
+  studioPresetAden: "Aden",
+  studioPresetValencia: "Valencia",
+  studioPresetTealOrange: "Cinematic Teal & Orange",
+  studioPresetTechnicolor: "Technicolor 1950s",
+  studioPresetPolaroid: "Polaroid Retro",
+  studioPresetCyberpunk: "Cyberpunk Neon",
+  studioPresetNoir: "Noir Velvet",
+  studioPresetKodachrome: "Kodachrome Slide",
+  studioPresetSuper8: "Super 8mm Vintage",
+  studioClarity: "Structure & Clarity",
+  studioDepthTexture: "Depth Texture & Tilt-Shift",
   studioResetAll: "Reset all",
   studioBeforeAfter: "Before / After",
   studioOriginalLabel: "Original",
@@ -1785,9 +1839,12 @@ const EN: Translations = {
   preview3dClearPhysics: "Clear Balls",
   preview3dPhysicsHint: "Click the 3D stage to shoot bouncing physics spheres",
   preview3dGravity: "Gravity",
-  preview3dGravityDown: "Down (-9.8)",
-  preview3dGravityUp: "Up (+9.8)",
+  preview3dGravityMoon: "Moon (-1.6)",
+  preview3dGravityEarth: "Earth (-9.8)",
+  preview3dGravityJupiter: "Jupiter (-24.8)",
   preview3dGravityZero: "Zero-G",
+  preview3dGravityUp: "Up (+9.8)",
+  preview3dExplosionImpulse: "Explosion Impulse",
 };
 
 interface I18nContextValue {

@@ -3,11 +3,20 @@ export type Shape3DId =
   | "kinetic-monolith"
   | "orbital-prism"
   | "gallery-ribbon"
-  | "poly-crystal";
+  | "poly-crystal"
+  | "low-poly-statue"
+  | "floating-prism";
 
 export type Finish3DId = "obsidian" | "titanium" | "studio-glass" | "warm-brass";
 
-export type Lighting3DId = "darkroom" | "gallery" | "silver";
+export type Lighting3DId =
+  | "darkroom"
+  | "gallery"
+  | "silver"
+  | "sunset"
+  | "cyberpunk"
+  | "aurora"
+  | "studio";
 
 export type CameraPreset3DId = "hero" | "closeup" | "top" | "side";
 
@@ -116,6 +125,22 @@ export const SHAPE_SPECS: readonly Shape3DSpec[] = [
     heroCameraPos: [0.95, 2.1, 4.95],
     heroTarget: [0, 1.38, 0],
     aspectHint: "Faceted Cage",
+  },
+  {
+    id: "low-poly-statue",
+    partCount: 6,
+    defaultElevation: 1.55,
+    heroCameraPos: [0.6, 2.05, 5.0],
+    heroTarget: [0, 1.35, 0],
+    aspectHint: "Abstract Statue",
+  },
+  {
+    id: "floating-prism",
+    partCount: 8,
+    defaultElevation: 1.58,
+    heroCameraPos: [0.8, 1.95, 5.1],
+    heroTarget: [0, 1.36, 0],
+    aspectHint: "Floating Prism",
   },
 ] as const;
 
@@ -293,6 +318,74 @@ export const LIGHTING_SPECS: Record<Lighting3DId, Lighting3DSpec> = {
     rimPos: [-5.2, 3.4, -3.8],
     softboxColor: 0xeaf2ff,
     softboxIntensity: 5.0,
+  },
+  sunset: {
+    id: "sunset",
+    backgroundHex: 0x1c1410,
+    fogDensity: 0.08,
+    exposure: 1.25,
+    keyColor: 0xffa040,
+    keyIntensity: 3.2,
+    keyPos: [5.5, 5.0, 4.5],
+    hemiSkyColor: 0xffb86c,
+    hemiGroundColor: 0x22120a,
+    hemiIntensity: 1.1,
+    rimColor: 0xff6228,
+    rimIntensity: 2.8,
+    rimPos: [-5.0, 3.5, -4.0],
+    softboxColor: 0xffd188,
+    softboxIntensity: 5.5,
+  },
+  cyberpunk: {
+    id: "cyberpunk",
+    backgroundHex: 0x0d0d16,
+    fogDensity: 0.09,
+    exposure: 1.3,
+    keyColor: 0x00f0ff,
+    keyIntensity: 3.0,
+    keyPos: [4.5, 6.0, 4.0],
+    hemiSkyColor: 0xff007f,
+    hemiGroundColor: 0x080812,
+    hemiIntensity: 1.15,
+    rimColor: 0xbd00ff,
+    rimIntensity: 3.2,
+    rimPos: [-5.0, 4.0, -4.5],
+    softboxColor: 0x00ffff,
+    softboxIntensity: 6.0,
+  },
+  aurora: {
+    id: "aurora",
+    backgroundHex: 0x0a1319,
+    fogDensity: 0.085,
+    exposure: 1.22,
+    keyColor: 0x4dfcbb,
+    keyIntensity: 2.8,
+    keyPos: [4.0, 6.5, 4.5],
+    hemiSkyColor: 0x2472b5,
+    hemiGroundColor: 0x0b1622,
+    hemiIntensity: 1.05,
+    rimColor: 0x9be8ff,
+    rimIntensity: 2.6,
+    rimPos: [-4.5, 3.8, -4.2],
+    softboxColor: 0x7afcc0,
+    softboxIntensity: 5.2,
+  },
+  studio: {
+    id: "studio",
+    backgroundHex: 0x14171d,
+    fogDensity: 0.075,
+    exposure: 1.2,
+    keyColor: 0xffffff,
+    keyIntensity: 2.8,
+    keyPos: [4.2, 7.0, 5.0],
+    hemiSkyColor: 0xd0e0f0,
+    hemiGroundColor: 0x181a20,
+    hemiIntensity: 1.1,
+    rimColor: 0xffffff,
+    rimIntensity: 2.4,
+    rimPos: [-4.8, 4.2, -4.5],
+    softboxColor: 0xffffff,
+    softboxIntensity: 5.5,
   },
 };
 

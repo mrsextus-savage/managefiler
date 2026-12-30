@@ -922,6 +922,125 @@ function buildPolyCrystal(
   };
 }
 
+function buildLowPolyStatue(
+  materials: ShapeMaterialBundle,
+  geometries: THREE.BufferGeometry[]
+): BuiltSculpture {
+  const group = new THREE.Group();
+  const kineticPivot = new THREE.Group();
+  kineticPivot.position.set(0, 1.48, 0);
+  group.add(kineticPivot);
+
+  const explodableParts: BuiltSculpture["explodableParts"] = [];
+  const counterParts: THREE.Object3D[] = [];
+
+  const plinthPts = [
+    new THREE.Vector2(0.001, 0),
+    new THREE.Vector2(1.18, 0),
+    new THREE.Vector2(1.12, 0.14),
+    new THREE.Vector2(0.85, 0.2),
+    new THREE.Vector2(0.001, 0.2),
+  ];
+  const plinthGeo = new THREE.LatheGeometry(plinthPts, 8);
+  geometries.push(plinthGeo);
+  const plinth = new THREE.Mesh(plinthGeo, materials.plinth);
+  plinth.castShadow = true;
+  plinth.receiveShadow = true;
+  group.add(plinth);
+  registerPart(explodableParts, plinth, [0, -0.16, 0]);
+
+  const statueGeo = new THREE.ConeGeometry(0.75, 1.4, 5, 3);
+  statueGeo.translate(0, 0.7, 0);
+  const sPos = statueGeo.attributes.position;
+  const sUvs = new Float32Array(sPos.count * 2);
+  for (let i = 0; i < sPos.count; i++) {
+    const x = sPos.getX(i);
+    const y = sPos.getY(i);
+    sUvs[i * 2] = 0.5 + x * 0.7;
+    sUvs[i * 2 + 1] = y / 1.4;
+  }
+  statueGeo.setAttribute("uv", new THREE.BufferAttribute(sUvs, 2));
+  statueGeo.computeVertexNormals();
+  geometries.push(statueGeo);
+
+  const statue = new THREE.Mesh(statueGeo, materials.mediaPrimary);
+  statue.castShadow = true;
+  kineticPivot.add(statue);
+  registerPart(explodableParts, statue, [0, 0.1, 0.2]);
+
+  const haloGeo = new THREE.TorusGeometry(0.95, 0.03, 16, 32);
+  geometries.push(haloGeo);
+  const halo = new THREE.Mesh(haloGeo, materials.accent);
+  halo.rotation.x = Math.PI / 2;
+  halo.position.set(0, 0.85, 0);
+  halo.castShadow = true;
+  kineticPivot.add(halo);
+  counterParts.push(halo);
+  registerPart(explodableParts, halo, [0, 0.3, 0]);
+
+  return {
+    group,
+    kineticPivot,
+    counterParts,
+    explodableParts,
+    disposeGeometries: () => geometries.forEach((g) => g.dispose()),
+  };
+}
+
+function buildFloatingPrism(
+  materials: ShapeMaterialBundle,
+  geometries: THREE.BufferGeometry[]
+): BuiltSculpture {
+  const group = new THREE.Group();
+  const kineticPivot = new THREE.Group();
+  kineticPivot.position.set(0, 1.48, 0);
+  group.add(kineticPivot);
+
+  const explodableParts: BuiltSculpture["explodableParts"] = [];
+  const counterParts: THREE.Object3D[] = [];
+
+  const plinthGeo = new THREE.CylinderGeometry(0.95, 1.05, 0.18, 32);
+  geometries.push(plinthGeo);
+  const plinth = new THREE.Mesh(plinthGeo, materials.plinth);
+  plinth.position.set(0, 0.09, 0);
+  plinth.castShadow = true;
+  plinth.receiveShadow = true;
+  group.add(plinth);
+  registerPart(explodableParts, plinth, [0, -0.15, 0]);
+
+  const prismGeo = new THREE.OctahedronGeometry(0.85, 0);
+  geometries.push(prismGeo);
+  const prism = new THREE.Mesh(prismGeo, materials.mediaPrimary);
+  prism.scale.set(0.9, 1.3, 0.9);
+  prism.castShadow = true;
+  kineticPivot.add(prism);
+  registerPart(explodableParts, prism, [0, 0.15, 0.25]);
+
+  const ringA = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.025, 16, 32), materials.secondary);
+  geometries.push(ringA.geometry);
+  ringA.rotation.set(0.6, 0.2, 0);
+  ringA.castShadow = true;
+  kineticPivot.add(ringA);
+  counterParts.push(ringA);
+  registerPart(explodableParts, ringA, [0.35, 0.2, -0.2]);
+
+  const ringB = new THREE.Mesh(new THREE.TorusGeometry(1.22, 0.02, 16, 32), materials.accent);
+  geometries.push(ringB.geometry);
+  ringB.rotation.set(-0.4, 0.5, 0.4);
+  ringB.castShadow = true;
+  kineticPivot.add(ringB);
+  counterParts.push(ringB);
+  registerPart(explodableParts, ringB, [-0.35, -0.1, 0.25]);
+
+  return {
+    group,
+    kineticPivot,
+    counterParts,
+    explodableParts,
+    disposeGeometries: () => geometries.forEach((g) => g.dispose()),
+  };
+}
+
 export function buildSculptureById(
   shapeId: Shape3DId,
   materials: ShapeMaterialBundle
@@ -938,5 +1057,9 @@ export function buildSculptureById(
       return buildGalleryRibbon(materials, geometries);
     case "poly-crystal":
       return buildPolyCrystal(materials, geometries);
+    case "low-poly-statue":
+      return buildLowPolyStatue(materials, geometries);
+    case "floating-prism":
+      return buildFloatingPrism(materials, geometries);
   }
 }

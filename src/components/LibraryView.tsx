@@ -18,6 +18,7 @@ import {
   Wand2,
   X,
 } from "lucide-react";
+import { safeSrc } from "../lib/mediaProcessing";
 import { useI18n } from "../lib/i18n";
 import { formatDateKeyLabel, groupItemsByYearAndDate } from "../lib/timeline";
 import type {
@@ -214,6 +215,8 @@ export function LibraryView({
         return t.archive;
       case "album":
         return albums.find((a) => a.id === activeFilter.albumId)?.name ?? t.albums;
+      case "smartQuery":
+        return `✨ ${activeFilter.query}`;
     }
   })();
 
@@ -391,7 +394,7 @@ export function LibraryView({
             <div className="flex items-center gap-2.5 min-w-0">
               {similarAnchor && thumbnailUrls.get(similarAnchor.id) && (
                 <img
-                  src={thumbnailUrls.get(similarAnchor.id)}
+                  src={safeSrc(thumbnailUrls.get(similarAnchor.id))}
                   alt={similarAnchor.title}
                   referrerPolicy="no-referrer"
                   className="h-7 w-7 rounded object-cover shrink-0"

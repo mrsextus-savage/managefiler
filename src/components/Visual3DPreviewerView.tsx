@@ -46,6 +46,8 @@ import {
   loadImageToCanvasTexture,
   type ProceduralSurfaceTextures,
 } from "../lib/preview3dTextures";
+import { safeSrc } from "../lib/mediaProcessing";
+import { playCollisionSound } from "../lib/preview3dAudio";
 import type { MediaItem } from "../types/media";
 
 // Module-scope scratch helpers (zero per-frame GC allocations)
@@ -102,6 +104,7 @@ interface SceneRuntime {
   captureSnapshot: (filename: string) => void;
   spawnPhysicsBall: (initialPos?: THREE.Vector3, initialVel?: THREE.Vector3) => void;
   clearPhysicsBalls: () => void;
+  triggerExplosionImpulse: () => void;
 }
 
 function detectSoftwareWebGL(): boolean {
@@ -159,6 +162,7 @@ export function Visual3DPreviewerView({
   const [gravityY, setGravityY] = useState<number>(-9.81);
   const [activeTab, setActiveTab] = useState<DockTabId>("shape");
   const [hudCollapsed, setHudCollapsed] = useState<boolean>(false);
+  const [cinematicTour, setCinematicTour] = useState<boolean>(false);
   const [webglLost, setWebglLost] = useState<boolean>(false);
   const [webglUnsupported, setWebglUnsupported] = useState<boolean>(false);
 
@@ -175,7 +179,15 @@ export function Visual3DPreviewerView({
     elapsedMotion: 0,
     cameraTransitionActive: false,
     cameraTargetFov: 38,
+    cinematicTour: false,
   });
+
+  useEffect(() => {
+    animStateRef.current.cinematicTour = cinematicTour;
+    if (cinematicTour) {
+      runtimeRef.current?.requestRender();
+    }
+  }, [cinematicTour]);
 
   useEffect(() => {
     animStateRef.current.shapeId = shapeId;
@@ -483,6 +495,29 @@ export function Visual3DPreviewerView({
       physicsBalls.length = 0;
     };
 
+    const triggerExplosionImpulse = () => {
+      if (physicsBalls.length === 0) {
+        for (let i = 0; i < 4; i++) {
+          const angle = (i / 4) * Math.PI * 2;
+          spawnPhysicsBall(
+            new THREE.Vector3(Math.cos(angle) * 1.2, 1.4, Math.sin(angle) * 1.2),
+            new THREE.Vector3(0, 0, 0)
+          );
+        }
+      }
+      for (const b of physicsBalls) {
+        const dir = b.position.clone().sub(new THREE.Vector3(0, 1.2, 0)).normalize();
+        if (dir.lengthSq() < 0.01) {
+          dir.set((Math.random() - 0.5), 1, (Math.random() - 0.5)).normalize();
+        }
+        const speed = 7.5 + Math.random() * 6;
+        b.velocity.copy(dir.multiplyScalar(speed));
+        b.velocity.y += 3.5 + Math.random() * 4;
+      }
+      playCollisionSound(0.95);
+      requestRender();
+    };
+
     // Frame loop with software-WebGL fenceSync pacing (afterDraw)
     let disposed = false;
     let frameId = 0;
@@ -582,20 +617,28 @@ export function Visual3DPreviewerView({
 
           // Floor collision
           if (b.position.y - b.radius < floorY) {
+            const impactVel = Math.abs(b.velocity.y);
             b.position.y = floorY + b.radius;
             b.velocity.y = -b.velocity.y * b.restitution;
             b.velocity.x *= 0.96; // surface friction
             b.velocity.z *= 0.96;
             if (Math.abs(b.velocity.y) < 0.35) b.velocity.y = 0;
+            if (impactVel > 0.6) {
+              playCollisionSound(impactVel / 8);
+            }
           }
 
           // Ceiling collision
           if (b.position.y + b.radius > ceilingY) {
+            const impactVel = Math.abs(b.velocity.y);
             b.position.y = ceilingY - b.radius;
             b.velocity.y = -b.velocity.y * b.restitution;
             b.velocity.x *= 0.96;
             b.velocity.z *= 0.96;
             if (Math.abs(b.velocity.y) < 0.35) b.velocity.y = 0;
+            if (impactVel > 0.6) {
+              playCollisionSound(impactVel / 8);
+            }
           }
 
           // Outer boundary cylinder collision (radius 3.4)
@@ -608,8 +651,12 @@ export function Visual3DPreviewerView({
             b.position.z = nz * (maxRadius - b.radius);
             const dot = b.velocity.x * nx + b.velocity.z * nz;
             if (dot < 0) {
+              const impactVel = Math.abs(dot);
               b.velocity.x -= 2 * dot * nx * 0.85;
               b.velocity.z -= 2 * dot * nz * 0.85;
+              if (impactVel > 0.6) {
+                playCollisionSound(impactVel / 8);
+              }
             }
           }
 
@@ -621,9 +668,13 @@ export function Visual3DPreviewerView({
             b.position.z = nz * (1.15 + b.radius);
             const dot = b.velocity.x * nx + b.velocity.z * nz;
             if (dot < 0) {
+              const impactVel = Math.abs(dot);
               b.velocity.x -= 2 * dot * nx * b.restitution;
               b.velocity.z -= 2 * dot * nz * b.restitution;
               b.velocity.y += 0.4; // upward bump off sculpture
+              if (impactVel > 0.5) {
+                playCollisionSound(impactVel / 7);
+              }
             }
           }
 
@@ -646,9 +697,14 @@ export function Visual3DPreviewerView({
               const kx = b.velocity.x - o.velocity.x;
               const ky = b.velocity.y - o.velocity.y;
               const kz = b.velocity.z - o.velocity.z;
+              const relativeVel = Math.hypot(kx, ky, kz);
               const p = 2 * (nx * kx + ny * ky + nz * kz) / 2;
               b.velocity.addScaledVector(new THREE.Vector3(-nx, -ny, -nz), p * 0.85);
               o.velocity.addScaledVector(new THREE.Vector3(nx, ny, nz), p * 0.85);
+
+              if (relativeVel > 0.7) {
+                playCollisionSound(relativeVel / 6);
+              }
             }
           }
 
@@ -703,6 +759,17 @@ export function Visual3DPreviewerView({
         } else {
           stillAnimating = true;
         }
+      }
+
+      if (state.cinematicTour) {
+        stillAnimating = true;
+        const t = (performance.now() * 0.0003) * state.motionSpeed;
+        const radius = 5.2;
+        const cx = Math.cos(t) * radius;
+        const cz = Math.sin(t) * radius;
+        const cy = 1.6 + Math.sin(t * 1.3) * 0.3;
+        camera.position.set(cx, cy, cz);
+        controls.target.set(0, 1.35, 0);
       }
 
       controls.update();
@@ -830,6 +897,7 @@ export function Visual3DPreviewerView({
       captureSnapshot,
       spawnPhysicsBall,
       clearPhysicsBalls,
+      triggerExplosionImpulse,
     };
 
     const resizeObserver = new ResizeObserver((entries) => {
@@ -1076,6 +1144,10 @@ export function Visual3DPreviewerView({
         return t.preview3dShapeRibbon;
       case "poly-crystal":
         return t.preview3dShapeCrystal;
+      case "low-poly-statue":
+        return "Abstract Statue";
+      case "floating-prism":
+        return "Floating Prism";
     }
   };
 
@@ -1095,11 +1167,19 @@ export function Visual3DPreviewerView({
   const lightingLabel = (id: Lighting3DId): string => {
     switch (id) {
       case "darkroom":
-        return t.preview3dLightDarkroom;
+        return t.preview3dLightDarkroom ?? "Darkroom";
       case "gallery":
-        return t.preview3dLightGallery;
+        return t.preview3dLightGallery ?? "Gallery";
       case "silver":
-        return t.preview3dLightSilver;
+        return t.preview3dLightSilver ?? "Silver";
+      case "sunset":
+        return "🌇 Golden Sunset HDRI";
+      case "cyberpunk":
+        return "🌆 Cyberpunk Neon HDRI";
+      case "aurora":
+        return "🌌 Aurora Borealis HDRI";
+      case "studio":
+        return "💡 Studio Softbox HDRI";
     }
   };
 
@@ -1154,7 +1234,7 @@ export function Visual3DPreviewerView({
         <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#111214] p-6 text-center">
           {fallbackThumb && (
             <img
-              src={fallbackThumb}
+              src={safeSrc(fallbackThumb)}
               alt={activeItem?.title ?? "Preview"}
               referrerPolicy="no-referrer"
               className="mb-4 max-h-64 rounded-xl border border-[#262930] object-contain"
@@ -1458,6 +1538,19 @@ export function Visual3DPreviewerView({
                   >
                     {t.preview3dOrganicPulse}
                   </button>
+
+                  <button
+                    type="button"
+                    aria-pressed={cinematicTour}
+                    onClick={() => setCinematicTour((v) => !v)}
+                    className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                      cinematicTour
+                        ? "border-[#F2B705] bg-[#F2B705] text-[#111214] font-semibold"
+                        : "border-[#262930] bg-[#181A1F] text-[#C8CDD6] hover:text-[#F2F3F5]"
+                    }`}
+                  >
+                    🎥 Cinematic Tour ({cinematicTour ? "ON" : "OFF"})
+                  </button>
                 </div>
 
                 <div className="flex items-center gap-1.5">
@@ -1513,6 +1606,13 @@ export function Visual3DPreviewerView({
                   >
                     {t.preview3dClearPhysics}
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => runtimeRef.current?.triggerExplosionImpulse()}
+                    className="rounded-lg border border-[#F2B705]/40 bg-[#F2B705]/15 px-3 py-1.5 text-xs font-medium text-[#F2B705] transition-colors hover:bg-[#F2B705]/25 cursor-pointer whitespace-nowrap"
+                  >
+                    {t.preview3dExplosionImpulse}
+                  </button>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
@@ -1520,18 +1620,36 @@ export function Visual3DPreviewerView({
                   <div className="inline-flex items-center gap-1 rounded-lg border border-[#262930] bg-[#181A1F] p-0.5">
                     <button
                       type="button"
-                      onClick={() => setGravityY(-9.81)}
+                      onClick={() => setGravityY(-1.62)}
                       className={`rounded px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
-                        Math.abs(gravityY - (-9.81)) < 0.1 ? "bg-[#252831] text-[#F2B705]" : "text-[#9499A3] hover:text-[#F2F3F5]"
+                        Math.abs(gravityY - (-1.62)) < 0.2 ? "bg-[#252831] text-[#F2B705]" : "text-[#9499A3] hover:text-[#F2F3F5]"
                       }`}
                     >
-                      {t.preview3dGravityDown}
+                      {t.preview3dGravityMoon}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setGravityY(-9.81)}
+                      className={`rounded px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                        Math.abs(gravityY - (-9.81)) < 0.2 ? "bg-[#252831] text-[#F2B705]" : "text-[#9499A3] hover:text-[#F2F3F5]"
+                      }`}
+                    >
+                      {t.preview3dGravityEarth}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setGravityY(-24.8)}
+                      className={`rounded px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                        Math.abs(gravityY - (-24.8)) < 0.5 ? "bg-[#252831] text-[#F2B705]" : "text-[#9499A3] hover:text-[#F2F3F5]"
+                      }`}
+                    >
+                      {t.preview3dGravityJupiter}
                     </button>
                     <button
                       type="button"
                       onClick={() => setGravityY(0)}
                       className={`rounded px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
-                        Math.abs(gravityY) < 0.1 ? "bg-[#252831] text-[#F2B705]" : "text-[#9499A3] hover:text-[#F2F3F5]"
+                        Math.abs(gravityY) < 0.2 ? "bg-[#252831] text-[#F2B705]" : "text-[#9499A3] hover:text-[#F2F3F5]"
                       }`}
                     >
                       {t.preview3dGravityZero}
@@ -1540,7 +1658,7 @@ export function Visual3DPreviewerView({
                       type="button"
                       onClick={() => setGravityY(9.81)}
                       className={`rounded px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
-                        Math.abs(gravityY - 9.81) < 0.1 ? "bg-[#252831] text-[#F2B705]" : "text-[#9499A3] hover:text-[#F2F3F5]"
+                        Math.abs(gravityY - 9.81) < 0.2 ? "bg-[#252831] text-[#F2B705]" : "text-[#9499A3] hover:text-[#F2F3F5]"
                       }`}
                     >
                       {t.preview3dGravityUp}
@@ -1548,7 +1666,7 @@ export function Visual3DPreviewerView({
                   </div>
                   <input
                     type="range"
-                    min={-20}
+                    min={-26}
                     max={20}
                     step={0.5}
                     value={gravityY}
@@ -1592,7 +1710,7 @@ export function Visual3DPreviewerView({
                       >
                         {thumb ? (
                           <img
-                            src={thumb}
+                            src={safeSrc(thumb)}
                             alt={item.title}
                             referrerPolicy="no-referrer"
                             className="h-full w-full object-cover"

@@ -6,7 +6,7 @@ import {
   type ExifParseResult,
 } from "../lib/exif";
 import { useI18n } from "../lib/i18n";
-import { formatBytes, formatDuration, formatShortDate } from "../lib/mediaProcessing";
+import { formatBytes, formatDuration, formatShortDate, safeSrc } from "../lib/mediaProcessing";
 import type { MediaItem } from "../types/media";
 
 interface ExifModalProps {
@@ -144,7 +144,7 @@ export function ExifModal({ item, thumbnailUrl, loadSourceBlob, onClose }: ExifM
           <div className="flex min-w-0 items-center gap-3">
             {thumbnailUrl && (
               <img
-                src={thumbnailUrl}
+                src={safeSrc(thumbnailUrl)}
                 alt={item.title}
                 referrerPolicy="no-referrer"
                 className="h-11 w-14 shrink-0 rounded-md border border-[#262930] object-cover"

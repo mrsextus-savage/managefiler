@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { animateImageToVideo } from "../lib/api";
 import { useI18n } from "../lib/i18n";
+import { safeSrc } from "../lib/mediaProcessing";
 import type { MediaItem } from "../types/media";
 
 interface AnimatePhotoPanelProps {
@@ -258,7 +259,7 @@ export function AnimatePhotoPanel({
           </div>
         ) : resultUrl ? (
           <video
-            src={resultUrl}
+            src={safeSrc(resultUrl)}
             controls
             playsInline
             loop
@@ -268,7 +269,7 @@ export function AnimatePhotoPanel({
         ) : activePreviewUrl ? (
           <div className="relative">
             <img
-              src={activePreviewUrl}
+              src={safeSrc(activePreviewUrl)}
               alt={activeTitle}
               referrerPolicy="no-referrer"
               className={`w-full object-contain bg-[#0C0D0F] ${compact ? "max-h-60" : "max-h-40"}`}

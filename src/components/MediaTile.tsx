@@ -1,7 +1,7 @@
 import { useState, type DragEvent, type MouseEvent } from "react";
 import { Archive, Check, CheckCircle2, Film, Heart, Loader2, Play, ScanSearch, Sparkles } from "lucide-react";
 import { useI18n } from "../lib/i18n";
-import { formatDuration, formatMatchPercent, formatShortDate } from "../lib/mediaProcessing";
+import { formatDuration, formatMatchPercent, formatShortDate, safeSrc } from "../lib/mediaProcessing";
 import type { AspectMode, MediaItem } from "../types/media";
 
 interface MediaTileProps {
@@ -64,7 +64,7 @@ export function MediaTile({
       >
         {thumbnailUrl && !imageError ? (
           <img
-            src={thumbnailUrl}
+            src={safeSrc(thumbnailUrl)}
             alt={item.title}
             loading="lazy"
             referrerPolicy="no-referrer"

@@ -26,6 +26,7 @@ import {
   formatDuration,
   formatMatchPercent,
   formatShortDate,
+  safeSrc,
 } from "../lib/mediaProcessing";
 import type { Album, MediaItem, MediaStatus } from "../types/media";
 import { AnimatePhotoModal } from "./AnimatePhotoModal";
@@ -341,7 +342,7 @@ export function TriageView({
           {currentItem.mediaType === "video" && fullUrl ? (
             <video
               key={currentItem.id}
-              src={fullUrl}
+              src={safeSrc(fullUrl)}
               controls
               playsInline
               className="max-h-full max-w-full rounded-lg bg-black shadow-2xl"
@@ -349,7 +350,7 @@ export function TriageView({
           ) : fullUrl ? (
             <img
               key={currentItem.id}
-              src={fullUrl}
+              src={safeSrc(fullUrl)}
               alt={currentItem.title}
               referrerPolicy="no-referrer"
               className="max-h-full max-w-full rounded-lg object-contain select-none"
@@ -776,7 +777,7 @@ export function TriageView({
               >
                 {thumb ? (
                   <img
-                    src={thumb}
+                    src={safeSrc(thumb)}
                     alt={item.title}
                     referrerPolicy="no-referrer"
                     className="h-full w-full object-cover"

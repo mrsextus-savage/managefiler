@@ -14,8 +14,8 @@ import {
   stepCircularIndex,
 } from "./preview3dConfig";
 
-test("all 5 sculptural 3D shapes are composite multi-part models (3-12 parts)", () => {
-  assert.equal(SHAPE_SPECS.length, 5);
+test("all 7 sculptural 3D shapes are composite multi-part models (3-12 parts)", () => {
+  assert.equal(SHAPE_SPECS.length, 7);
   for (const spec of SHAPE_SPECS) {
     assert.ok(spec.partCount >= 3 && spec.partCount <= 12, `${spec.id} partCount out of range`);
     assert.equal(getShapeSpec(spec.id).id, spec.id);

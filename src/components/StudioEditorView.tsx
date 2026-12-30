@@ -21,6 +21,7 @@ import {
   Wand2,
 } from "lucide-react";
 import { useI18n } from "../lib/i18n";
+import { safeSrc } from "../lib/mediaProcessing";
 import {
   BORDER_COLOR_SWATCHES,
   buildCssFilterString,
@@ -587,6 +588,20 @@ export function StudioEditorView({
     film: t.studioPresetFilm,
     bw: t.studioPresetBw,
     crisp: t.studioPresetCrisp,
+    clarendon: t.studioPresetClarendon,
+    gingham: t.studioPresetGingham,
+    moon: t.studioPresetMoon,
+    lark: t.studioPresetLark,
+    juno: t.studioPresetJuno,
+    aden: t.studioPresetAden,
+    valencia: t.studioPresetValencia,
+    "cinematic-teal-orange": t.studioPresetTealOrange,
+    technicolor: t.studioPresetTechnicolor,
+    polaroid: t.studioPresetPolaroid,
+    cyberpunk: t.studioPresetCyberpunk,
+    "noir-velvet": t.studioPresetNoir,
+    kodachrome: t.studioPresetKodachrome,
+    super8: t.studioPresetSuper8,
   };
 
   const videoCssFilter = useMemo(() => buildCssFilterString(params), [params]);
@@ -770,7 +785,7 @@ export function StudioEditorView({
               }}
             >
               <video
-                src={effectiveMedia.url}
+                src={safeSrc(effectiveMedia.url)}
                 controls
                 playsInline
                 onLoadedMetadata={(e) => {
@@ -834,7 +849,7 @@ export function StudioEditorView({
                 >
                   {thumb ? (
                     <img
-                      src={thumb}
+                      src={safeSrc(thumb)}
                       alt={item.title}
                       referrerPolicy="no-referrer"
                       className="h-full w-full object-cover"
@@ -987,6 +1002,24 @@ export function StudioEditorView({
                   defaultValue={0}
                   unit="%"
                   onChange={(v) => updateParam("sharpen", v)}
+                />
+                <SliderRow
+                  label={t.studioClarity}
+                  value={params.clarity}
+                  min={0}
+                  max={100}
+                  defaultValue={0}
+                  unit="%"
+                  onChange={(v) => updateParam("clarity", v)}
+                />
+                <SliderRow
+                  label={t.studioDepthTexture}
+                  value={params.depthTexture}
+                  min={0}
+                  max={100}
+                  defaultValue={0}
+                  unit="%"
+                  onChange={(v) => updateParam("depthTexture", v)}
                 />
                 <SliderRow
                   label={t.studioBlur}

@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { LanguageToggle, useI18n } from "../lib/i18n";
 import { formatDateKeyLabel, groupItemsByYearAndDate } from "../lib/timeline";
+import { evaluateNaturalLanguageSmartQuery } from "../lib/smartQuery";
 import type { Album, MediaItem, SmartFilter } from "../types/media";
 import { GlassControls } from "./GlassControls";
 
@@ -62,6 +63,9 @@ function isSameFilter(a: SmartFilter, b: SmartFilter): boolean {
   }
   if (a.kind === "date" && b.kind === "date") {
     return a.dateKey === b.dateKey;
+  }
+  if (a.kind === "smartQuery" && b.kind === "smartQuery") {
+    return a.id === b.id;
   }
   return true;
 }
@@ -186,6 +190,20 @@ export function AlbumSidebar({
     },
   ];
 
+  const smartQueryRows = useMemo(() => {
+    const queries = [
+      { id: "sq-1", label: "✨ Sunset & Warm", query: "sunset warm" },
+      { id: "sq-2", label: "🌟 High Quality HD", query: "high-quality" },
+      { id: "sq-3", label: "🎥 Motion Videos", query: "video" },
+    ];
+    return queries.map((sq) => ({
+      ...sq,
+      count: nonArchived.filter((item) => evaluateNaturalLanguageSmartQuery(item, sq.query)).length,
+      filter: { kind: "smartQuery" as const, query: sq.query, id: sq.id },
+      icon: Sparkles,
+    }));
+  }, [nonArchived]);
+
   const handleCreateSubmit = () => {
     const trimmed = newAlbumName.trim();
     if (!trimmed) return;
@@ -280,6 +298,39 @@ export function AlbumSidebar({
                   >
                     {row.count}
                   </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="pt-2">
+          <div className="flex items-center justify-between px-2.5 pb-2">
+            <h2 className="text-xs font-medium text-[#F2B705]">✨ Smart AI Albums</h2>
+          </div>
+          <div className="space-y-0.5">
+            {smartQueryRows.map((sq) => {
+              const Icon = sq.icon;
+              const active = isSameFilter(activeFilter, sq.filter);
+              return (
+                <button
+                  key={sq.id}
+                  type="button"
+                  onClick={() => {
+                    onSelectFilter(sq.filter);
+                    onCloseMobile();
+                  }}
+                  className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors cursor-pointer ${
+                    active
+                      ? "bg-[#252831] text-[#F2F3F5] font-medium"
+                      : "text-[#C5C9D1] hover:bg-[#1F2229] hover:text-[#F2F3F5]"
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <Icon className={`h-4 w-4 shrink-0 ${active ? "text-[#F2B705]" : "text-[#9499A3]"}`} />
+                    <span className="truncate">{sq.label}</span>
+                  </span>
+                  <span className="font-mono text-xs tabular-nums text-[#9499A3]">{sq.count}</span>
                 </button>
               );
             })}

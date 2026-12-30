@@ -86,7 +86,8 @@ export type SmartFilter =
   | { kind: "videos" }
   | { kind: "suggestions" }
   | { kind: "archive" }
-  | { kind: "album"; albumId: string };
+  | { kind: "album"; albumId: string }
+  | { kind: "smartQuery"; query: string; id: string };
 
 export interface MediaItem {
   id: string;

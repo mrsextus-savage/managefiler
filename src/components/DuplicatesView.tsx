@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { Archive, CheckCircle2, Eye, Layers, Loader2, RefreshCw } from "lucide-react";
 import { useI18n } from "../lib/i18n";
-import { formatBytes, formatMatchPercent } from "../lib/mediaProcessing";
+import { formatBytes, formatMatchPercent, safeSrc } from "../lib/mediaProcessing";
 import { findDuplicateClusters, pickBestItemId } from "../lib/similarity";
 import type { MediaItem } from "../types/media";
 
@@ -149,7 +149,7 @@ export function DuplicatesView({
                           <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#141518]">
                             {thumb ? (
                               <img
-                                src={thumb}
+                                src={safeSrc(thumb)}
                                 alt={item.title}
                                 referrerPolicy="no-referrer"
                                 className="h-full w-full object-cover"

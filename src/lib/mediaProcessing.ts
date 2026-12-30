@@ -179,3 +179,7 @@ export async function processVideoBlob(blob: Blob): Promise<ProcessedMediaAsset>
     URL.revokeObjectURL(objectUrl);
   }
 }
+
+export function safeSrc(url?: string | null): string | undefined {
+  return url && url.length > 0 ? url : undefined;
+}
